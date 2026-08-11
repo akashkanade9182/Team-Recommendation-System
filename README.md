@@ -1,68 +1,63 @@
 # TeamForge
 
-TeamForge is a graph-based project team recommendation system built as a single GitHub repository with two isolated applications:
+TeamForge is a graph-based employee and project recommendation system.
 
-- `frontend/` - Next.js, React, TypeScript, Material UI
-- `backend/` - Node.js, Express, TypeScript, official `neo4j-driver`, CognoDB
+It helps a company:
 
-The root stays intentionally minimal and only contains shared repository files such as this `README.md` and `.gitignore`.
+- store employee skills, project history, team membership, and task history in a graph database
+- create new projects with required skills and features
+- recommend the best employees for a project
+- explain why each employee was selected
+- inspect employee profiles, prior work, and collaboration connections
 
-## 1. Project Overview
+## Project Purpose
 
-TeamForge helps a company create a new project, describe the required skills and features, and recommend the best internal employees to form a delivery team.
+The main goal of TeamForge is to turn company knowledge into better staffing decisions.
 
-The recommendation engine considers:
+Instead of manually searching through resumes or spreadsheets, the app uses graph relationships to answer questions like:
 
-- employee skill matches
-- prior projects
-- completed tasks and feature experience
-- collaboration history
-- coverage of the full project skill set
+- Which employees match the skills needed for this project?
+- Who has worked on similar projects before?
+- Which employees have relevant task history?
+- Which people collaborate well together?
 
-## 2. Problem Statement
+This makes it easier to build a delivery team that has the right mix of skills and experience.
 
-Given a new project, the system should identify the best team members from an internal talent graph and explain why each person was recommended.
+## How It Works
 
-## 3. Why a Graph Database?
+The system has two parts:
 
-CognoDB is the primary data layer because this problem is relationship-heavy:
+- `frontend/` provides the user interface in Next.js, React, TypeScript, and Material UI
+- `backend/` provides the API in Node.js, Express, TypeScript, and CognoDB/Neo4j-compatible graph queries
 
-- employee-to-skill relationships
-- project-to-skill requirements
-- task and feature history
-- direct and indirect collaboration networks
-- multi-hop traversal for expertise discovery
+The frontend talks to the backend API, and the backend reads and writes the graph database.
 
-Those patterns are awkward and expensive to model as many joins in a relational database, but natural in a graph.
+## Key Features
 
-## 4. Technology Stack
+- browse all employees and projects
+- view a full employee profile
+- add and edit employees
+- add skills and project history to employees
+- create and edit projects
+- define project requirements and features
+- generate project team recommendations
+- analyze skill coverage and collaboration links
 
-### Frontend
+## Why a Graph Database
 
-- Next.js
-- React
-- TypeScript
-- Material UI
+This project works well as a graph because the most important data is relational:
 
-### Backend
+- employees have skills
+- employees worked on projects
+- tasks belong to projects and map to skills
+- projects require skills
+- employees collaborate with each other
 
-- Node.js
-- Express
-- TypeScript
-- official `neo4j-driver`
-- CognoDB over Bolt/openCypher
+Graph queries make these relationships easier to model and explore than many traditional joins.
 
-## 5. Architecture
+## Data Model
 
-```text
-frontend/   -> UI, forms, recommendation views, API integration
-backend/    -> controllers -> services -> repositories -> CognoDB
-root        -> repo-level files only
-```
-
-## 6. Graph Data Model
-
-### Node labels
+### Nodes
 
 - `Employee`
 - `Skill`
@@ -84,79 +79,28 @@ root        -> repo-level files only
 - `(Employee)-[:WORKED_WITH { projectCount }]->(Employee)`
 - `(Employee)-[:MEMBER_OF]->(Team)`
 
-### Mermaid diagram
+## Main API Areas
 
-```mermaid
-graph LR
-  E[Employee] -->|HAS_SKILL| S[Skill]
-  E -->|WORKED_ON| P[Project]
-  E -->|COMPLETED| T[Task]
-  T -->|PART_OF| P
-  T -->|RELATED_TO| S
-  P -->|REQUIRES_SKILL| S
-  P -->|HAS_FEATURE| F[Feature]
-  F -->|REQUIRES_SKILL| S
-  E -->|WORKED_WITH| E2[Employee]
-  E -->|MEMBER_OF| TM[Team]
-```
-
-## 7. Main Graph Queries
-
-The backend implements parameterized Cypher for:
-
-- employee lookup and connections
-- project lookup and creation
-- project requirement updates
-- recommendation candidate scoring
+- employee list, details, create, and update
+- project list, details, create, and update
+- project recommendation endpoints
 - collaboration analysis
-- multi-hop traversal from project requirements to employee task history
+- multi-hop graph traversal
 
-## 8. Multi-hop Traversal
+## Seed Data
 
-TeamForge exposes a traversal that walks at least two hops:
+The backend includes a deterministic seed script that creates sample:
 
-- `Project -> REQUIRES_SKILL -> Skill -> RELATED_TO -> Task -> COMPLETED -> Employee`
+- employees
+- skills
+- teams
+- projects
+- tasks
+- features
 
-This is used to surface evidence that a person has worked on tasks tied to the same skills a new project needs.
+This gives the app realistic data for demos and local development.
 
-## 9. Project Structure
-
-```text
-.
-├── README.md
-├── .gitignore
-├── frontend/
-│   ├── app/
-│   ├── components/
-│   ├── lib/
-│   ├── theme/
-│   ├── types/
-│   ├── package.json
-│   └── tsconfig.json
-└── backend/
-    ├── src/
-    │   ├── config/
-    │   ├── controllers/
-    │   ├── middleware/
-    │   ├── repositories/
-    │   ├── routes/
-    │   ├── services/
-    │   ├── types/
-    │   └── utils/
-    ├── scripts/
-    ├── package.json
-    └── tsconfig.json
-```
-
-## 10. Setup
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
+## Local Setup
 
 ### Backend
 
@@ -166,23 +110,17 @@ npm install
 npm run dev
 ```
 
-## 11. CognoDB Setup
+### Frontend
 
-Create a CognoDB instance and set the Bolt connection details in `backend/.env`.
-
-Example:
-
-```env
-COGNODB_URI=bolt://localhost:7687
-COGNODB_USERNAME=cognodb
-COGNODB_PASSWORD=change-me
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-## 12. Environment Variables
+## Environment Variables
 
 ### Backend
-
-`backend/.env.example`
 
 ```env
 PORT=5000
@@ -194,68 +132,22 @@ FRONTEND_ORIGIN=http://localhost:3000
 
 ### Frontend
 
-`frontend/.env.example`
-
 ```env
 NEXT_PUBLIC_API_BASE_URL=http://localhost:5000/api
 ```
 
-## 13. Seed Data
+## Repository Layout
 
-The deterministic seed script creates:
-
-- 25 employees
-- 20 skills
-- 8 previous projects
-- 35+ tasks
-- 15 features
-- 4 teams
-
-Run it from the backend package:
-
-```bash
-cd backend
-npm run seed
+```text
+frontend/  Next.js app, UI components, API client, shared types
+backend/   Express API, services, repositories, database access
+README.md  Project overview and setup
 ```
 
-The script clears the demo graph first, then recreates the full sample company graph in a repeatable way.
+## Future Ideas
 
-## 14. Running Backend
-
-```bash
-cd backend
-npm run dev
-```
-
-The API is available at:
-
-- `GET /api/health`
-- `GET /api/employees`
-- `GET /api/projects`
-- `GET /api/projects/:id/recommendations`
-
-## 15. Running Frontend
-
-```bash
-cd frontend
-npm run dev
-```
-
-The frontend expects the backend to be available at the URL in `NEXT_PUBLIC_API_BASE_URL`.
-
-## 16. Screenshots
-
-Add screenshots here after running the app locally.
-
-## 17. Demo Link
-
-Add the deployed demo URL here when available.
-
-## 18. Future Improvements
-
-- add a small graph visualization page
-- support more nuanced team sizing rules
-- add import/export for seed graphs
-- add richer filtering on employees and projects
-- surface timeline views for project history
-
+- graph visualization for employee and project relationships
+- richer filters for employee search
+- better team size and role balancing
+- import/export tools for seed data
+- timeline views for project history
